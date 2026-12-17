@@ -159,15 +159,18 @@ const fields = (name,label,value="", options={}) => {
   return `<label>${label}${field}</label>`;
 };
 
-const shareFragment = new URLSearchParams(location.hash.slice(1));
 const shareStorageKey = "career-track-view:" + location.pathname;
-const linkToken = shareFragment.get("share");
-let shareToken = linkToken;
-try {
-  if (linkToken) sessionStorage.setItem(shareStorageKey, linkToken);
-  else shareToken = sessionStorage.getItem(shareStorageKey);
-} catch {}
-if (linkToken) history.replaceState(null, "", location.pathname + location.search + "#dashboard");
+let shareToken;
+try { shareToken = sessionStorage.getItem(shareStorageKey); } catch {}
+function acceptShareLink() {
+  const token = new URLSearchParams(location.hash.slice(1)).get("share");
+  if (!token) return false;
+  shareToken = token;
+  try { sessionStorage.setItem(shareStorageKey, token); } catch {}
+  history.replaceState(null, "", location.pathname + location.search + "#dashboard");
+  return true;
+}
+acceptShareLink();
 
 async function api(path = "/api/workspace", change) {
   if (path !== "/api/workspace" || change !== undefined) throw new Error("보기 전용 공유 링크예요.");
@@ -477,7 +480,13 @@ document.addEventListener("submit", async e=>{
   }catch(error){ $("form-error").textContent=error.message; }
   finally{ submit.disabled=false; }
 });
-window.addEventListener("hashchange",()=>{ if(state)render(); });
+window.addEventListener("hashchange", () => {
+  if (acceptShareLink()) {
+    state = undefined;
+    return recover();
+  }
+  if (state) render();
+});
 recover();
 
 </script>
